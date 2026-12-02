@@ -56,7 +56,7 @@ let fbAuth = null, fbFns = null;
 })();
 
 // ==========================================
-// 3. PROTECTED SONGS LIST (10 Gujarati Songs + Time-Synced Lyrics)
+// 3. PROTECTED SONGS LIST
 // ==========================================
 const _d = s => { try { return atob(s); } catch { return s; } };
 
@@ -220,14 +220,14 @@ let songs = [
 ];
 
 // ==========================================
-// 4. STATE & STORAGE (Saved Likes, Playlists, History)
+// 4. STATE & STORAGE
 // ==========================================
 let current = -1;
 let liked = new Set(JSON.parse(localStorage.getItem('mithan_liked') || '[]'));
 let customPlaylists = JSON.parse(localStorage.getItem('mithan_playlists') || '{}');
 let recentHistory = JSON.parse(localStorage.getItem('mithan_recent') || '[]');
 let shuffle = false;
-let repeatMode = 0; // 0 = Off, 1 = Repeat All, 2 = Repeat One
+let repeatMode = 0;
 let view = 'home';
 let activePlaylist = null;
 let isSignUpMode = false;
@@ -574,7 +574,6 @@ function render() {
   const list = $('trackList');
   const q = $('searchInput').value.trim().toLowerCase();
 
-  // Hide hero & folders while actively searching so results show immediately
   $('heroSection').style.display = q ? 'none' : 'flex';
   $('featuredSection').style.display = q ? 'none' : 'block';
 
@@ -641,7 +640,6 @@ async function play(i) {
   current = (i + songs.length) % songs.length;
   const s = songs[current];
 
-  // Track Recently Played
   recentHistory = [current, ...recentHistory.filter(x => x !== current)].slice(0, 20);
   saveData();
 
@@ -775,7 +773,7 @@ audio.ontimeupdate = () => {
 
 audio.onended = next;
 
-// Keyboard Shortcuts (Space, Left/Right Seek, M Mute)
+// Keyboard Shortcuts
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.ctrlKey || e.altKey) return;
   if (e.code === 'Space') { e.preventDefault(); toggle(); }
@@ -840,9 +838,8 @@ renderSidebarPlaylists();
 render();
 
 // ==========================================
-// MITHAN STUDIO - PUBLIC SONG SYNC
+// 10. MITHAN STUDIO - PUBLIC SONG SYNC (WITH LIVE LYRICS)
 // ==========================================
-
 async function loadStudioSongs() {
   try {
     const { createClient } = await import(
@@ -856,7 +853,7 @@ async function loadStudioSongs() {
 
     const { data, error } = await studioClient
       .from("songs")
-      .select("id,title,artist,album,audio_url,cover_url,created_at")
+      .select("id,title,artist,album,audio_url,cover_url,lyrics,created_at")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -872,7 +869,7 @@ async function loadStudioSongs() {
         cover: song.cover_url || "",
         url: song.audio_url,
         duration: "—",
-        lyrics: "",
+        lyrics: song.lyrics || "",
         source: "studio",
         studioId: song.id
       }));
@@ -892,7 +889,7 @@ async function loadStudioSongs() {
       });
 
       render();
-      console.log("Mithan Studio songs loaded:", studioSongs.length);
+      console.log("Mithan Studio songs loaded with synced lyrics:", studioSongs.length);
     }
 
   } catch (error) {
@@ -902,5 +899,3 @@ async function loadStudioSongs() {
 }
 
 loadStudioSongs();
-
-
